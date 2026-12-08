@@ -35,6 +35,9 @@ final class Cart
         if (count($out) > self::MAX_LINES) {
             throw new HttpException(422, 'Too many different items in the cart');
         }
+        // Always process offers in the same order: two simultaneous checkouts then lock keys in the same
+        // order and can never deadlock each other.
+        ksort($out);
         return $out;
     }
 

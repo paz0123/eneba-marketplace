@@ -1,0 +1,8 @@
+# If you upload the whole backend/ folder, keep internals private. (Best: point the domain at backend/public.)
+Options -Indexes
+<FilesMatch "\.(sql|sqlite.*|md|example)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^config(\.local)?\.php$">
+  Require all denied
+</FilesMatch>

@@ -104,7 +104,10 @@ final class OrderController
      */
     private function claimKey(PDO $pdo, int $offerId, int $orderItemId): void
     {
-        $find = $pdo->prepare('SELECT id FROM game_keys WHERE offer_id = ? AND order_item_id IS NULL ORDER BY id LIMIT 1');
+        // MySQL: FOR UPDATE = "read the LATEST committed data and lock this row". Without it, REPEATABLE READ
+        // would keep showing us our own stale snapshot, and a retry after losing a race could never succeed.
+        $lock = Database::config()['db_driver'] === 'mysql' ? ' FOR UPDATE' : '';
+        $find = $pdo->prepare('SELECT id FROM game_keys WHERE offer_id = ? AND order_item_id IS NULL ORDER BY id LIMIT 1' . $lock);
         $take = $pdo->prepare('UPDATE game_keys SET order_item_id = ? WHERE id = ? AND order_item_id IS NULL');
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $find->execute([$offerId]);
