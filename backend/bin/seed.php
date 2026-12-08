@@ -9,33 +9,42 @@ declare(strict_types=1);
  * That makes bugs reproducible and demos predictable.
  */
 
-require dirname(__DIR__) . '/src/Database.php';
+require dirname(__DIR__) . '/src/autoload.php';
 
 use App\Database;
+use App\Text;
 
 mt_srand(42);
 
-$dbFile = Database::path();
-foreach ([$dbFile, $dbFile . '-wal', $dbFile . '-shm'] as $f) {
-    if (file_exists($f)) {
-        unlink($f);
+$cfg = Database::config();
+if ($cfg['db_driver'] === 'sqlite') {                       // test stand-in: start from an empty file
+    foreach ([$cfg['db_path'], $cfg['db_path'] . '-wal', $cfg['db_path'] . '-shm'] as $f) {
+        if (file_exists($f)) {
+            unlink($f);
+        }
     }
 }
 $pdo = Database::connect();
-$pdo->exec(file_get_contents(dirname(__DIR__) . '/database/schema.sql'));
+
+// Run the schema statement by statement (statements end with ";" at the end of a line)
+$schemaFile = dirname(__DIR__) . '/database/' . ($cfg['db_driver'] === 'sqlite' ? 'schema.sqlite.sql' : 'schema.mysql.sql');
+$sql = preg_replace('/^\s*--.*$/m', '', file_get_contents($schemaFile));
+foreach (preg_split('/;\s*\n/', $sql) as $stmt) {
+    if (trim($stmt) !== '') {
+        $pdo->exec($stmt);
+    }
+}
 
 // ---------------------------------------------------------------- helpers
 
 function normalize(string $s): string
 {
-    $s = mb_strtolower($s);
-    $s = strtr($s, ['é' => 'e', 'ö' => 'o', 'ü' => 'u', 'ō' => 'o', 'ū' => 'u', '’' => "'"]);
-    return trim(preg_replace('/[^a-z0-9 ]+/', ' ', $s) ?? $s);
+    return Text::normalize($s);
 }
 
 function slugify(string $s): string
 {
-    return trim(preg_replace('/\s+/', '-', normalize($s)) ?? $s, '-');
+    return Text::slugify($s);
 }
 
 function pick(array $a): mixed

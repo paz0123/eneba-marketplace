@@ -1,4 +1,6 @@
+backend/config.local.php
 backend/database/*.sqlite*
+.env
+.env.local
 node_modules/
 dist/
-.env
