@@ -39,7 +39,9 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 
   let res: Response;
   try {
-    res = await fetch(BASE + path, {
+  // Free host's anti-bot page is skipped when the URL has i=1
+  const sep = path.includes('?') ? '&' : '?';
+  res = await fetch(`${BASE}${path}${sep}i=1`, {
       method: opts.method ?? 'GET',
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
